@@ -67,7 +67,7 @@
 
   var first = hasLines ? str(order.name, 80).split(' ')[0] : '';
   $('t-lead').textContent = (first ? 'Ciao ' + first + ', abbiamo' : 'Abbiamo') + ' ricevuto il tuo ordine ' + id +
-    '. Ti contattiamo al numero che hai indicato per confermare disponibilità e ritiro.';
+    '. Ti contattiamo al numero che hai indicato solo se ci sono problemi con l\'ordine.';
 
   if (hasLines) {
     $('t-id').textContent = str(order.id, 30);
