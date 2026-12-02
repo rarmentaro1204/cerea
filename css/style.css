@@ -563,3 +563,4 @@ body.modal-open { overflow: hidden; }
 .thanks-cal { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin-top: 28px; }
 .closed-note { margin: 0 0 24px; padding: 16px 20px; border: 1px solid var(--accent); border-radius: 12px; color: var(--accent); background: var(--paper); }
 .add-btn:disabled { opacity: .5; cursor: not-allowed; }
+.date-alert { margin: 12px 0 0; padding: 12px 16px; border: 1px solid var(--accent); border-radius: 10px; background: var(--paper); color: var(--accent); font-size: .92rem; line-height: 1.5; }

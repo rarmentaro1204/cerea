@@ -10,7 +10,9 @@
     shopPhone: '393517194846',   // numero di Cerea, formato internazionale senza +
     minLeadDays: 3,              // anticipo minimo tra ordine e ritiro
     lastOrder: '2026-12-16',     // ultimo giorno in cui si può ordinare (YYYY-MM-DD, compreso)
-    lastPickup: '2026-12-23',    // ultimo giorno di ritiro (YYYY-MM-DD)
+    lastPickup: '2026-12-24',    // ultimo giorno di ritiro (YYYY-MM-DD)
+    shortDay: '2026-12-24',      // giorno con orario ridotto: si ritira solo fino a…
+    shortUntil: '12:00',
     closedWeekdays: [0, 1],      // 0 = domenica, 1 = lunedì
     maxQty: 10,                  // per riga di carrello
     // Registro ordini su Google Sheets: incollare qui l'URL dell'app web di Apps Script (vedi README).
@@ -190,7 +192,7 @@
       input.disabled = true;
     } else {
       $('date-hint').textContent = 'Ritiro da martedì a sabato, 08:00–18:00. Primo giorno disponibile: ' + longDate(min) +
-        '. Ultimo: ' + longDate(max) + '. Si ordina fino al ' + longDate(parseISO(CONFIG.lastOrder)) + '.';
+        '. Ultimo: ' + longDate(max) + (isShortDay(max) ? ' (solo fino alle ' + CONFIG.shortUntil + ')' : '') + '. Si ordina fino al ' + longDate(parseISO(CONFIG.lastOrder)) + '.';
     }
   }
 
@@ -238,7 +240,18 @@
     form.setAttribute('aria-busy', b ? 'true' : 'false');
   }
 
+  function isShortDay(d) { return !!d && iso(d) === CONFIG.shortDay; }
+  function shortMsg() { return 'Attenzione: il ' + longDate(parseISO(CONFIG.shortDay)) + ' il ritiro è possibile solo fino alle ore ' + CONFIG.shortUntil + ', non fino alle 18:00.'; }
+  function showShortAlert() {
+    var el = $('date-alert');
+    if (!el) return;
+    var on = isShortDay(parseISO($('date').value));
+    el.textContent = on ? shortMsg() : '';
+    el.hidden = !on;
+  }
+
   function checkDate() {
+    showShortAlert();
     var d = parseISO($('date').value);
     var min = firstPickup(), max = parseISO(CONFIG.lastPickup);
     var msg = '';
@@ -277,7 +290,7 @@
 
   function pickupText() {
     var d = parseISO($('date').value);
-    return d ? d.toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' }) : '';
+    return d ? d.toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' }) + (isShortDay(d) ? ' (solo fino alle ' + CONFIG.shortUntil + ')' : '') : '';
   }
 
   function renderReview() {
@@ -341,6 +354,7 @@
       name: data.name,
       phone: '+' + data.phone,
       date: iso(data.date),
+      until: isShortDay(data.date) ? CONFIG.shortUntil : '',
       notes: data.notes,
       items: cart.map(function (l) {
         var i = catalog[l.k];
@@ -456,8 +470,9 @@
       v: 1,
       id: data.id,
       name: data.name,
-      pickup: longDate(data.date),
+      pickup: longDate(data.date) + (isShortDay(data.date) ? ' (solo fino alle ' + CONFIG.shortUntil + ')' : ''),
       date: iso(data.date),
+      until: isShortDay(data.date) ? CONFIG.shortUntil : '',
       total: money.format(total()),
       lines: cart.map(function (l) {
         var i = catalog[l.k];

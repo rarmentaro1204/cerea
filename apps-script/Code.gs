@@ -20,7 +20,7 @@ var NOTIFY_EMAIL = '';
 
 // Date limite (devono coincidere con lastOrder e lastPickup in js/order.js). Controllo anche qui, lato server.
 var LAST_ORDER_DAY = '2026-12-16';   // ultimo giorno in cui si accettano ordini (compreso)
-var LAST_PICKUP_DAY = '2026-12-23';  // ultimo giorno di ritiro
+var LAST_PICKUP_DAY = '2026-12-24';  // ultimo giorno di ritiro
 
 var SHEET_NAME = 'Ordini';
 var HEADERS = ['Ricevuto il', 'ID ordine', 'Nome e cognome', 'Telefono', 'Gusto', 'Pezzatura', 'Pezzi',

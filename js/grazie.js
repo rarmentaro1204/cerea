@@ -42,7 +42,7 @@
     var ymd = function (x) { return x.getFullYear() + ('0' + (x.getMonth() + 1)).slice(-2) + ('0' + x.getDate()).slice(-2); };
     var title = 'Ritiro panettoni Cerea';
     var place = 'Cerea Forno Artigianale Contemporaneo, Via Giuseppe Barbaroux 8, 10122 Torino';
-    var note = 'Ordine ' + o.id + '. Orari: martedì–sabato 08:00–18:00. Pagamento al ritiro. Info: +39 351 719 4846.';
+    var note = 'Ordine ' + o.id + (o.until ? '. ATTENZIONE: ritiro solo fino alle ' + o.until + '.' : '. Orari: martedì–sabato 08:00–18:00.') + ' Pagamento al ritiro. Info: +39 351 719 4846.';
     $('t-cal-google').href = 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent(title) +
       '&dates=' + ymd(d) + '/' + ymd(e) + '&details=' + encodeURIComponent(note) + '&location=' + encodeURIComponent(place);
     var esc = function (s) { return s.replace(/\\/g, '\\\\').replace(/[,;]/g, '\\$&'); };

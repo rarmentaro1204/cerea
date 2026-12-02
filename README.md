@@ -16,6 +16,7 @@ Quando il cliente preme «Invia l'ordine», `js/order.js` manda l'ordine al fogl
 | `minLeadDays` | anticipo minimo tra ordine e ritiro |
 | `lastOrder` | ultimo giorno in cui si può ordinare (`YYYY-MM-DD`, compreso) |
 | `lastPickup` | ultimo giorno di ritiro (`YYYY-MM-DD`) |
+| `shortDay` / `shortUntil` | giorno con orario ridotto e ora limite del ritiro (avviso a chi lo sceglie) |
 | `closedWeekdays` | giorni di chiusura (0 = domenica, 1 = lunedì) |
 
 Gusti e prezzi stanno nell'HTML di `panettone/index.html` (`data-id`, `data-name`, `data-price`): il carrello li legge da lì.
