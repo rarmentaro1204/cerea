@@ -14,6 +14,10 @@ var SHEET_ID = '';
 // Deve coincidere con CONFIG.sheetToken in js/order.js. Evita invii casuali da altri siti.
 var TOKEN = '8675a9933ce08872a33a5b4f';
 
+// Facoltativo: indirizzo email che riceve un avviso a ogni nuovo ordine (vuoto = nessun avviso).
+// La prima volta Google chiede il permesso di inviare email: va concesso.
+var NOTIFY_EMAIL = '';
+
 var SHEET_NAME = 'Ordini';
 var HEADERS = ['Ricevuto il', 'ID ordine', 'Nome e cognome', 'Telefono', 'Gusto', 'Pezzatura', 'Pezzi',
                'Importo riga (€)', 'Data ritiro', 'Note', 'Stato'];
@@ -42,6 +46,23 @@ function headerRow_(sh) {
   var lastCol = Math.max(sh.getLastColumn(), 1);
   var row = sh.getRange(1, 1, 1, lastCol).getValues()[0].map(String);
   return row.some(function (h) { return h !== ''; }) ? row : HEADERS;
+}
+
+// Vero se l'ordine con questo numero è già nel foglio (invii ripetuti dello stesso ordine).
+function idExists_(sh, head, id) {
+  var col = head.indexOf('ID ordine') + 1;
+  var last = sh.getLastRow();
+  if (!col || last < 2) return false;
+  var vals = sh.getRange(2, col, last - 1, 1).getValues();
+  for (var i = 0; i < vals.length; i++) { if (String(vals[i][0]) === id) return true; }
+  return false;
+}
+
+// Avviso via email (facoltativo). Un errore qui non deve mai far perdere l'ordine.
+function notify_(id, name, phone, date, items, notes) {
+  var righe = items.map(function (it) { return '- ' + (parseInt(it.qty, 10) || 1) + ' x ' + text_(it.flavor, 80) + ' ' + text_(it.size, 10); }).join('\n');
+  MailApp.sendEmail(NOTIFY_EMAIL, 'Nuovo ordine ' + id + ' - ritiro ' + date,
+    'Ordine ' + id + '\nNome: ' + name + '\nTelefono: ' + phone + '\nRitiro: ' + date + '\n\n' + righe + (notes ? '\n\nNote: ' + notes : ''));
 }
 
 // Prima riga libera, guardando solo la colonna A (una colonna formattata o precompilata non conta).
@@ -83,6 +104,7 @@ function doPost(e) {
     var phone = text_(data.phone, 20);
     var notes = safe_(text_(data.notes, 400));
     var id = text_(data.id, 20);
+    if (!id) return reply_({ ok: false, error: 'dati' });
 
     // Le colonne si riconoscono dal titolo in riga 1: l'ordine delle colonne nel foglio può cambiare.
     var sh = getSheet_();
@@ -98,10 +120,12 @@ function doPost(e) {
     });
 
     lock.waitLock(15000);
+    if (idExists_(sh, head, id)) return reply_({ ok: true, id: id, duplicate: true });   // già registrato
     var start = nextRow_(sh);
     var lastNeeded = start + rows.length - 1;
     if (lastNeeded > sh.getMaxRows()) sh.insertRowsAfter(sh.getMaxRows(), lastNeeded - sh.getMaxRows());
     sh.getRange(start, 1, rows.length, head.length).setValues(rows);
+    if (NOTIFY_EMAIL) { try { notify_(id, name, phone, date, items, notes); } catch (mailErr) { /* l'ordine è comunque registrato */ } }
     return reply_({ ok: true, id: id });
   } catch (err) {
     return reply_({ ok: false, error: String(err) });

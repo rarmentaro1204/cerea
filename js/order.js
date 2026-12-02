@@ -16,7 +16,9 @@
     // Se è vuoto, l'ordine parte solo su WhatsApp.
     sheetUrl: 'https://script.google.com/macros/s/AKfycbzlFyK3HkfNbJqQNFh9bvwqZ_rVo6xlaFkTPrkEq63_WYCjJFPi3t8LFOn0qDaq5Q6k/exec',
     sheetToken: '8675a9933ce08872a33a5b4f',  // deve coincidere con TOKEN in apps-script/Code.gs
-    thanksUrl: '/grazie/',       // pagina "Grazie" mostrata dopo l'invio dell'ordine
+    thanksUrl: '/grazie/',       // pagina "Grazie" mostrata quando l'ordine è stato ricevuto
+    timeoutMs: 15000,            // attesa massima della risposta del foglio
+    demo: false,                 // true solo nelle anteprime: non invia nulla e va dritto al "Grazie"
     storageKey: 'cerea-cart-v1',
     address: 'Via Giuseppe Barbaroux 8, Torino'
   };
@@ -145,7 +147,7 @@
     if (step === 1) $('next').disabled = !has;
 
     // se il carrello si svuota mentre il pannello è aperto, torna al passo 1
-    if (!has && dlg.open && step !== 1 && $('done').hidden) goTo(1, false);
+    if (!has && dlg.open && step !== 1) goTo(1, false);
   }
 
   // ── Date e orari ─────────────────────────────────────────────────────────
@@ -205,7 +207,28 @@
     if (field) field.classList.toggle('invalid', !!msg);
     $(id).setAttribute('aria-invalid', msg ? 'true' : 'false');
   }
-  function showAlert(msg) { var a = $('form-alert'); a.textContent = msg; a.hidden = !msg; }
+  function showAlert(msg, withContact) {
+    var a = $('form-alert');
+    a.textContent = msg || '';
+    if (msg && withContact) {
+      a.appendChild(document.createTextNode(' '));
+      var l = document.createElement('a');
+      l.href = 'https://wa.me/' + CONFIG.shopPhone + '?text=' + encodeURIComponent('Ciao Cerea, non riesco a inviare l\'ordine dal sito.');
+      l.target = '_blank'; l.rel = 'noopener'; l.textContent = 'Scrivici su WhatsApp';
+      a.appendChild(l);
+      a.appendChild(document.createTextNode(' o chiamaci al +39 351 719 4846.'));
+    }
+    a.hidden = !msg;
+    if (msg && a.scrollIntoView) a.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  }
+
+  function setBusy(b) {
+    var n = $('next');
+    n.disabled = b;
+    $('back').disabled = b;
+    n.textContent = b ? 'Invio in corso…' : NEXT_LABEL[3];
+    form.setAttribute('aria-busy', b ? 'true' : 'false');
+  }
 
   function checkDate() {
     var d = parseISO($('date').value);
@@ -241,7 +264,7 @@
   }
 
   // ── Passi ────────────────────────────────────────────────────────────────
-  var NEXT_LABEL = { 1: 'Continua con il ritiro', 2: 'Continua con i tuoi dati', 3: 'Ordina su WhatsApp' };
+  var NEXT_LABEL = { 1: 'Continua con il ritiro', 2: 'Continua con i tuoi dati', 3: 'Invia l\'ordine' };
 
   function pickupText() {
     var d = parseISO($('date').value);
@@ -287,24 +310,22 @@
     }
   }
 
-  // ── Messaggi ─────────────────────────────────────────────────────────────
-  function linesText() {
-    return cart.map(function (l) {
-      var i = catalog[l.k];
-      return '• ' + l.q + ' × ' + (i.kind === 'Panettone' ? 'Panettone ' : '') + i.name + ' — ' + sizeLabel(i.size) + ' — ' + money.format(i.price * l.q);
-    }).join('\n');
-  }
-
+  // ── Invio dell'ordine ────────────────────────────────────────────────────
   function newOrderId() {
     var d = new Date();
-    var rnd = Math.random().toString(36).slice(2, 6).toUpperCase();
+    var rnd = (Math.random().toString(36) + '0000').slice(2, 6).toUpperCase();
     return 'CER-' + String(d.getFullYear()).slice(2) + pad(d.getMonth() + 1) + pad(d.getDate()) + '-' + rnd;
   }
 
-  // Copia dell'ordine nel foglio Google di Cerea (una riga per gusto e pezzatura).
-  // Invio "fire and forget": se fallisce, l'ordine su WhatsApp funziona comunque.
-  function logOrder(data) {
-    if (!CONFIG.sheetUrl) return;
+  var sending = false;
+  var attempt = { sig: '', id: '' };   // stesso ordine ripetuto dopo un errore = stesso numero (il foglio ignora i doppioni)
+
+  // Invia l'ordine al foglio Google di Cerea (una riga per gusto e pezzatura) e aspetta la risposta.
+  // Risolve true SOLO se il foglio conferma di averlo registrato: così la pagina "Grazie" non compare mai
+  // per un ordine perso.
+  function sendOrder(data) {
+    if (CONFIG.demo) return Promise.resolve(true);
+    if (!CONFIG.sheetUrl) return Promise.resolve(false);
     var payload = {
       token: CONFIG.sheetToken,
       id: data.id,
@@ -317,36 +338,28 @@
         return { flavor: i.name, size: sizeLabel(i.size), qty: l.q, amount: i.price * l.q };
       })
     };
-    try {
-      fetch(CONFIG.sheetUrl, {
-        method: 'POST',
-        mode: 'no-cors',
-        keepalive: true,
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify(payload)
-      }).catch(function () { /* ignorato */ });
-    } catch (e) { /* ignorato */ }
+    var ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    var timer = setTimeout(function () { if (ctl) ctl.abort(); }, CONFIG.timeoutMs);
+    return fetch(CONFIG.sheetUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },   // richiesta "semplice": niente verifica preliminare
+      body: JSON.stringify(payload),
+      signal: ctl ? ctl.signal : undefined
+    }).then(function (r) {
+      return r.text();
+    }).then(function (t) {
+      clearTimeout(timer);
+      var j = null;
+      try { j = JSON.parse(t); } catch (e) { /* risposta non valida (es. pagina di accesso Google) */ }
+      return !!(j && j.ok === true && j.id === data.id);
+    }).catch(function () {
+      clearTimeout(timer);
+      return false;
+    });
   }
-
-  function build(data) {
-    var when = longDate(data.date);
-    var base = linesText() + '\n\nTotale: ' + money.format(total()) + '\nRitiro: ' + when + ' — ' + CONFIG.address + ' (aperto 08:00–18:00)\nPagamento al ritiro.';
-
-    var shop = 'Ciao Cerea, vorrei prenotare (ordine ' + data.id + '):\n' + base +
-      '\n\nNome: ' + data.name + '\nTelefono: +' + data.phone +
-      (data.notes ? '\nNote: ' + data.notes : '') + '\n\nGrazie!';
-
-    var me = 'Ciao ' + data.name.split(' ')[0] + ', questo è il riepilogo del tuo ordine ' + data.id + ' da Cerea:\n' + base +
-      '\n\nCerea ti confermerà la disponibilità su WhatsApp. Per modifiche o annullamenti scrivi al +39 351 719 4846 almeno ' +
-      CONFIG.minLeadDays + ' giorni prima del ritiro.';
-
-    return { shop: shop, me: me };
-  }
-  function wa(phone, text) { return 'https://wa.me/' + phone + '?text=' + encodeURIComponent(text); }
 
   // ── Apertura / chiusura pannello ─────────────────────────────────────────
   function resetPanel() {
-    $('done').hidden = true;
     form.hidden = false;
     $('steps').hidden = false;
   }
@@ -358,6 +371,7 @@
     goTo(1);
   }
   function closeCart() {
+    if (sending) return;
     if (typeof dlg.close === 'function') dlg.close(); else { dlg.removeAttribute('open'); dlg.dispatchEvent(new Event('close')); }
   }
   dlg.addEventListener('close', function () {
@@ -365,6 +379,7 @@
     if (lastFocus && lastFocus.focus) lastFocus.focus();
   });
   dlg.addEventListener('click', function (e) { if (e.target === dlg) closeCart(); });
+  dlg.addEventListener('cancel', function (e) { if (sending) e.preventDefault(); });
 
   // ── Eventi ───────────────────────────────────────────────────────────────
   $('flavors').addEventListener('click', function (e) {
@@ -394,7 +409,6 @@
 
   $('open-cart').addEventListener('click', openCart);
   $('close-cart').addEventListener('click', closeCart);
-  $('finish').addEventListener('click', closeCart);
   $('back-to-shop').addEventListener('click', closeCart);
   $('back').addEventListener('click', function () { if (step > 1) goTo(step - 1); });
   $('review').addEventListener('click', function (e) {
@@ -416,20 +430,19 @@
     if (!validateStep(1)) { goTo(1); return; }
     if (!validateStep(2)) { goTo(2); return; }
 
+    if (sending) return;
     var data = {
       date: parseISO($('date').value),
       name: $('name').value.trim().replace(/\s+/g, ' '),
       phone: normalizePhone($('phone').value),
-      notes: $('notes').value.trim().replace(/\s+/g, ' '),
-      id: newOrderId()
+      notes: $('notes').value.trim().replace(/\s+/g, ' ')
     };
-    var msgs = build(data);
-    logOrder(data);
-    var toShop = wa(CONFIG.shopPhone, msgs.shop);
+    // Stesso ordine riprovato dopo un errore: stesso numero, così non si crea un doppione.
+    var sig = JSON.stringify([cart.map(function (l) { return l.k + ':' + l.q; }), iso(data.date), data.name, data.phone, data.notes]);
+    data.id = attempt.sig === sig ? attempt.id : newOrderId();
+    attempt = { sig: sig, id: data.id };
 
-    var toMe = wa(data.phone, msgs.me);
-
-    // Riepilogo per la pagina "Grazie": va salvato PRIMA di svuotare il carrello.
+    // Riepilogo per la pagina "Grazie": va preparato PRIMA di svuotare il carrello.
     var recap = {
       v: 1,
       id: data.id,
@@ -440,29 +453,25 @@
         var i = catalog[l.k];
         return { qty: l.q, name: i.name, size: sizeLabel(i.size), amount: money.format(i.price * l.q) };
       }),
-      toShop: toShop,
-      toMe: toMe,
       ts: Date.now()
     };
-    var stored = false;
-    try { sessionStorage.setItem('cerea-last-order', JSON.stringify(recap)); stored = true; } catch (err) { /* modalità privata: si usa la schermata nel pannello */ }
 
-    // L'ordine ormai è nel messaggio: svuota il carrello.
-    cart = []; save(); render();
-    form.reset();
-
-    // WhatsApp si apre in una nuova scheda; questa pagina passa al "Grazie".
-    window.open(toShop, '_blank', 'noopener');
-    if (stored) { window.location.assign(CONFIG.thanksUrl); return; }
-
-    // Rete di sicurezza: schermata finale dentro il pannello.
-    $('summary').textContent = msgs.shop;
-    $('send-shop').href = toShop;
-    $('send-me').href = toMe;
-    form.hidden = true;
-    $('steps').hidden = true;
-    $('done').hidden = false;
-    $('done-title').focus();
+    sending = true;
+    showAlert('');
+    setBusy(true);
+    sendOrder(data).then(function (ok) {
+      sending = false;
+      setBusy(false);
+      if (!ok) {
+        showAlert('Non siamo riusciti a inviare l\'ordine: non è stato registrato. Controlla la connessione e riprova.', true);
+        return;
+      }
+      try { sessionStorage.setItem('cerea-last-order', JSON.stringify(recap)); } catch (err) { /* la pagina "Grazie" mostra comunque la conferma con il numero */ }
+      attempt = { sig: '', id: '' };
+      cart = []; save(); render();
+      form.reset();
+      window.location.assign(CONFIG.thanksUrl + '?id=' + encodeURIComponent(data.id));
+    });
   });
 
   setupDate();

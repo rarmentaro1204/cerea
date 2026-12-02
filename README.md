@@ -4,7 +4,7 @@ Sito statico (nessuna build) pubblicato su Netlify. Pagine: `index.html`, `panet
 
 ## Pagina "Grazie" (dopo l'ordine)
 
-Quando il cliente conferma l'ordine, `js/order.js` apre WhatsApp in una nuova scheda e porta la pagina corrente su `/grazie/` (indirizzo in `CONFIG.thanksUrl`). Il riepilogo passa da una scheda all'altra tramite `sessionStorage` (chiave `cerea-last-order`) e `js/grazie.js` lo mostra; `js/confetti.js` lancia i coriandoli una sola volta per ordine (con "riduci movimento" non partono). Se il browser non permette di salvare il riepilogo, resta la schermata finale dentro il carrello. La pagina è `noindex` e non è nella sitemap.
+Quando il cliente preme «Invia l'ordine», `js/order.js` manda l'ordine al foglio Google (Apps Script) e **aspetta la conferma**: solo se il foglio risponde «ok» porta la pagina su `/grazie/?id=NUMERO` (indirizzo in `CONFIG.thanksUrl`); se l'invio fallisce o scade (`CONFIG.timeoutMs`) mostra un errore con il contatto WhatsApp/telefono e l'ordine non risulta inviato. Riprovando lo stesso ordine si usa lo stesso numero e il foglio ignora il doppione. Il riepilogo passa alla pagina Grazie tramite `sessionStorage` (chiave `cerea-last-order`); senza riepilogo la pagina mostra comunque la conferma con il numero. `js/confetti.js` lancia i coriandoli una sola volta per ordine (con «riduci movimento» non partono). La pagina è `noindex` e non è nella sitemap. Nelle anteprime `CONFIG.demo = true`: non invia nulla.
 
 ## Prenotazione panettone
 
@@ -20,7 +20,7 @@ Quando il cliente conferma l'ordine, `js/order.js` apre WhatsApp in una nuova sc
 Gusti e prezzi stanno nell'HTML di `panettone/index.html` (`data-id`, `data-name`, `data-price`): il carrello li legge da lì.
 Se cambi prezzi, gusti o date aggiorna anche il JSON-LD della pagina, le FAQ, `llms.txt` e `condizioni-di-vendita/`.
 
-L'ordine **non passa da un server**: apre WhatsApp con il messaggio già scritto e lo invia il cliente. Per l'invio automatico serve la WhatsApp Business API (a pagamento) e una Netlify Function.
+L'ordine **non passa più da WhatsApp**: arriva solo nel foglio Google. Per essere avvisati di ogni nuovo ordine imposta `NOTIFY_EMAIL` in `apps-script/Code.gs` (facoltativo).
 
 ## Foglio ordini (Google Sheets)
 

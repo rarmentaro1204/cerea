@@ -10,9 +10,9 @@
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="/img/icon-192.png">
 <link rel="apple-touch-icon" sizes="180x180" href="/img/apple-touch-icon.png">
-<script src="/js/early.js?v=20261202a"></script>
-<link rel="stylesheet" href="/css/style.css?v=20261202a">
-<link rel="stylesheet" href="/css/mobile.css?v=20261202a" media="(max-width: 760px)">
+<script src="/js/early.js?v=20261202b"></script>
+<link rel="stylesheet" href="/css/style.css?v=20261202b">
+<link rel="stylesheet" href="/css/mobile.css?v=20261202b" media="(max-width: 760px)">
 </head>
 <body>
 <a class="skip" href="#main">Vai ai contenuti</a>
@@ -33,7 +33,7 @@
 <main id="main">
   <section class="thanks" aria-labelledby="thanks-h">
     <div class="wrap thanks-inner">
-      <div class="check" aria-hidden="true">
+      <div class="th-check" aria-hidden="true">
         <svg viewBox="0 0 52 52" focusable="false"><circle cx="26" cy="26" r="24"/><path d="M15 27.5l8 8 14.5-16.5"/></svg>
       </div>
       <p class="eyebrow">Ordine ricevuto</p>
@@ -41,12 +41,7 @@
       <p class="lead" id="t-lead">Questa pagina compare subito dopo l'invio di un ordine.</p>
 
       <div id="t-order" hidden>
-        <div class="thanks-actions">
-          <a class="btn btn--accent" id="t-shop" href="https://wa.me/393517194846" target="_blank" rel="noopener">Invia l'ordine su WhatsApp</a>
-          <a class="btn btn--ghost" id="t-me" href="#" target="_blank" rel="noopener" hidden>Salva la conferma sul tuo WhatsApp</a>
-        </div>
-
-        <div class="thanks-card">
+        <div class="thanks-card" id="t-card">
           <h2 class="h3">Il tuo ordine <span id="t-id"></span></h2>
           <ul class="t-lines" id="t-lines"></ul>
           <dl class="t-meta">
@@ -58,10 +53,11 @@
 
         <h2 class="h3 t-steps-h">Cosa succede ora</h2>
         <ol class="thanks-steps">
-          <li><span><strong>Invia il messaggio su WhatsApp.</strong> Se non si è aperto, usa il pulsante qui sopra: l'ordine è completo quando lo invii.</span></li>
-          <li><span><strong>Ti confermiamo la disponibilità.</strong> Ti rispondiamo noi su WhatsApp.</span></li>
+          <li><span><strong>Abbiamo ricevuto il tuo ordine.</strong> Conserva il numero d'ordine: ti servirà per eventuali modifiche.</span></li>
+          <li><span><strong>Ti contattiamo per confermare.</strong> Ti scriviamo o ti chiamiamo al numero che hai indicato, per confermare la disponibilità.</span></li>
           <li><span><strong>Ritiri e paghi in negozio.</strong> <span id="t-step-pickup"></span>, in Via Giuseppe Barbaroux 8, Torino (martedì–sabato, 08:00–18:00).</span></li>
         </ol>
+        <p class="thanks-note">Vuoi modificare o annullare l'ordine? <a class="link" id="t-contact" href="https://wa.me/393517194846" target="_blank" rel="noopener">Scrivici su WhatsApp</a> almeno 3 giorni prima del ritiro, indicando il numero d'ordine.</p>
       </div>
 
       <div id="t-empty">
@@ -109,8 +105,8 @@
     </div>
   </div>
 </footer>
-<script src="/js/site.js?v=20261202a" defer></script>
-<script src="/js/confetti.js?v=20261202a" defer></script>
-<script src="/js/grazie.js?v=20261202a" defer></script>
+<script src="/js/site.js?v=20261202b" defer></script>
+<script src="/js/confetti.js?v=20261202b" defer></script>
+<script src="/js/grazie.js?v=20261202b" defer></script>
 </body>
 </html>
