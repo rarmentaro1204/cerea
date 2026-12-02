@@ -16,6 +16,7 @@
     // Se è vuoto, l'ordine parte solo su WhatsApp.
     sheetUrl: 'https://script.google.com/macros/s/AKfycbzlFyK3HkfNbJqQNFh9bvwqZ_rVo6xlaFkTPrkEq63_WYCjJFPi3t8LFOn0qDaq5Q6k/exec',
     sheetToken: '8675a9933ce08872a33a5b4f',  // deve coincidere con TOKEN in apps-script/Code.gs
+    thanksUrl: '/grazie/',       // pagina "Grazie" mostrata dopo l'invio dell'ordine
     storageKey: 'cerea-cart-v1',
     address: 'Via Giuseppe Barbaroux 8, Torino'
   };
@@ -426,19 +427,42 @@
     logOrder(data);
     var toShop = wa(CONFIG.shopPhone, msgs.shop);
 
-    $('summary').textContent = msgs.shop;
-    $('send-shop').href = toShop;
-    $('send-me').href = wa(data.phone, msgs.me);
-    form.hidden = true;
-    $('steps').hidden = true;
-    $('done').hidden = false;
-    $('done-title').focus();
+    var toMe = wa(data.phone, msgs.me);
+
+    // Riepilogo per la pagina "Grazie": va salvato PRIMA di svuotare il carrello.
+    var recap = {
+      v: 1,
+      id: data.id,
+      name: data.name,
+      pickup: longDate(data.date),
+      total: money.format(total()),
+      lines: cart.map(function (l) {
+        var i = catalog[l.k];
+        return { qty: l.q, name: i.name, size: sizeLabel(i.size), amount: money.format(i.price * l.q) };
+      }),
+      toShop: toShop,
+      toMe: toMe,
+      ts: Date.now()
+    };
+    var stored = false;
+    try { sessionStorage.setItem('cerea-last-order', JSON.stringify(recap)); stored = true; } catch (err) { /* modalità privata: si usa la schermata nel pannello */ }
 
     // L'ordine ormai è nel messaggio: svuota il carrello.
     cart = []; save(); render();
     form.reset();
 
+    // WhatsApp si apre in una nuova scheda; questa pagina passa al "Grazie".
     window.open(toShop, '_blank', 'noopener');
+    if (stored) { window.location.assign(CONFIG.thanksUrl); return; }
+
+    // Rete di sicurezza: schermata finale dentro il pannello.
+    $('summary').textContent = msgs.shop;
+    $('send-shop').href = toShop;
+    $('send-me').href = toMe;
+    form.hidden = true;
+    $('steps').hidden = true;
+    $('done').hidden = false;
+    $('done-title').focus();
   });
 
   setupDate();

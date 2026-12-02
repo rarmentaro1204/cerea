@@ -1,6 +1,10 @@
 # Cerea — sito
 
-Sito statico (nessuna build) pubblicato su Netlify. Pagine: `index.html`, `panettone/`, `privacy/`, `condizioni-di-vendita/`, `404.html`.
+Sito statico (nessuna build) pubblicato su Netlify. Pagine: `index.html`, `panettone/`, `grazie/`, `privacy/`, `condizioni-di-vendita/`, `404.html`.
+
+## Pagina "Grazie" (dopo l'ordine)
+
+Quando il cliente conferma l'ordine, `js/order.js` apre WhatsApp in una nuova scheda e porta la pagina corrente su `/grazie/` (indirizzo in `CONFIG.thanksUrl`). Il riepilogo passa da una scheda all'altra tramite `sessionStorage` (chiave `cerea-last-order`) e `js/grazie.js` lo mostra; `js/confetti.js` lancia i coriandoli una sola volta per ordine (con "riduci movimento" non partono). Se il browser non permette di salvare il riepilogo, resta la schermata finale dentro il carrello. La pagina è `noindex` e non è nella sitemap.
 
 ## Prenotazione panettone
 

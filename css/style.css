@@ -503,3 +503,59 @@ body.modal-open { overflow: hidden; }
 @media (max-width: 560px) {
   .flavor[data-id="pandoro"] .flavor-photo img { object-position: 50% 58%; }
 }
+
+/* ───── Pagina "Grazie" (dopo l'invio dell'ordine) ───── */
+.confetti-canvas { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 400; pointer-events: none; }
+.thanks { padding-block: clamp(44px, 8vw, 104px) clamp(56px, 9vw, 120px); text-align: center; }
+.thanks-inner { max-width: 780px; }
+.thanks .eyebrow { justify-content: center; }
+.thanks .eyebrow::after { content: ""; width: 28px; height: 1px; background: var(--accent); }
+.check { width: 88px; height: 88px; margin: 0 auto 26px; }
+.check svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.check circle { fill: var(--paper); stroke: var(--accent); stroke-width: 2; stroke-dasharray: 152; stroke-dashoffset: 152; animation: th-draw .9s var(--ease) .1s forwards; }
+.check path { fill: none; stroke: var(--accent); stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 42; stroke-dashoffset: 42; animation: th-draw .55s var(--ease) .8s forwards; }
+.check { animation: th-pop .7s var(--ease) 1.25s both; }
+@keyframes th-draw { to { stroke-dashoffset: 0; } }
+@keyframes th-pop { 0% { transform: scale(1); } 45% { transform: scale(1.12); } 100% { transform: scale(1); } }
+.thanks .h1 { font-size: clamp(2.4rem, 5.6vw, 4.1rem); line-height: 1.05; margin-bottom: 18px; }
+.thanks .lead { margin: 0 auto 30px; max-width: 32em; }
+.thanks-actions { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin-bottom: 40px; }
+.thanks-card { text-align: left; background: var(--paper); border: 1px solid var(--line); border-radius: 14px; padding: clamp(22px, 3.2vw, 36px); margin: 0 auto 44px; }
+.thanks-card .h3 { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 16px; margin-bottom: 14px; }
+.thanks-card .h3 span { font-family: var(--sans); font-size: .8125rem; letter-spacing: .12em; color: var(--muted); }
+.t-lines { border-top: 1px solid var(--line); }
+.t-lines li { display: flex; justify-content: space-between; gap: 18px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+.t-lines b { font-family: var(--serif); font-weight: 400; white-space: nowrap; }
+.t-meta { display: grid; gap: 0; margin-top: 6px; }
+.t-meta > div { display: flex; justify-content: space-between; gap: 18px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.t-meta > div:last-child { border-bottom: 0; }
+.t-meta dt { font-size: .75rem; font-weight: 500; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+.t-meta dd { text-align: right; }
+#t-total { font-family: var(--serif); font-size: 1.5rem; line-height: 1.2; }
+.t-steps-h { margin-bottom: 18px; }
+.thanks-steps { list-style: none; counter-reset: st; text-align: left; display: grid; gap: 14px; max-width: 34em; margin: 0 auto; padding: 0; }
+.thanks-steps li { counter-increment: st; display: grid; grid-template-columns: 40px 1fr; gap: 14px; align-items: start; color: var(--muted); }
+.thanks-steps li::before { content: counter(st); width: 36px; height: 36px; display: grid; place-items: center; border: 1px solid var(--accent); border-radius: 50%; color: var(--accent); font-family: var(--serif); font-size: 1.05rem; }
+.thanks-steps strong { color: var(--ink); font-weight: 600; }
+.thanks-foot { margin-top: 44px; display: flex; flex-wrap: wrap; gap: 14px 28px; justify-content: center; align-items: center; }
+.link-btn.thanks-replay { margin-top: 0; }
+#t-empty { margin-top: 8px; }
+#t-empty .btn { margin-top: 8px; }
+.js .thanks-inner > :not(.check) { animation: th-rise .9s var(--ease) both; }
+.js .thanks-inner > :nth-child(2) { animation-delay: .5s; }
+.js .thanks-inner > :nth-child(3) { animation-delay: .6s; }
+.js .thanks-inner > :nth-child(4) { animation-delay: .7s; }
+.js .thanks-inner > :nth-child(5) { animation-delay: .8s; }
+.js .thanks-inner > :nth-child(6) { animation-delay: .9s; }
+.js .thanks-inner > :nth-child(n+7) { animation-delay: 1s; }
+@keyframes th-rise { from { opacity: 0; transform: translateY(22px); } to { opacity: 1; transform: none; } }
+@media (max-width: 560px) {
+  .thanks-actions .btn { width: 100%; }
+  .t-lines li { flex-direction: column; gap: 2px; }
+  .t-meta > div { flex-direction: column; gap: 4px; }
+  .t-meta dd { text-align: left; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .check, .js .thanks-inner > :not(.check) { animation: none; }
+  .check circle, .check path { animation: none; stroke-dashoffset: 0; }
+}
