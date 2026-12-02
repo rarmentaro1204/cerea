@@ -31,6 +31,32 @@
     return true;
   }
 
+
+  // Calendario: evento "Ritiro panettoni Cerea" nel giorno scelto (tutto il giorno)
+  function setupCalendar(o) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(o.date || ''));
+    if (!m) return;
+    var d = new Date(+m[1], +m[2] - 1, +m[3]);
+    if (isNaN(d.getTime())) return;
+    var e = new Date(+m[1], +m[2] - 1, +m[3] + 1);
+    var ymd = function (x) { return x.getFullYear() + ('0' + (x.getMonth() + 1)).slice(-2) + ('0' + x.getDate()).slice(-2); };
+    var title = 'Ritiro panettoni Cerea';
+    var place = 'Cerea Forno Artigianale Contemporaneo, Via Giuseppe Barbaroux 8, 10122 Torino';
+    var note = 'Ordine ' + o.id + '. Orari: martedì–sabato 08:00–18:00. Pagamento al ritiro. Info: +39 351 719 4846.';
+    $('t-cal-google').href = 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent(title) +
+      '&dates=' + ymd(d) + '/' + ymd(e) + '&details=' + encodeURIComponent(note) + '&location=' + encodeURIComponent(place);
+    var esc = function (s) { return s.replace(/\\/g, '\\\\').replace(/[,;]/g, '\\$&'); };
+    var stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
+    var ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Cerea//Ordine//IT', 'CALSCALE:GREGORIAN', 'BEGIN:VEVENT',
+      'UID:' + o.id + '@cereaartisanbakery.com', 'DTSTAMP:' + stamp,
+      'DTSTART;VALUE=DATE:' + ymd(d), 'DTEND;VALUE=DATE:' + ymd(e),
+      'SUMMARY:' + esc(title), 'LOCATION:' + esc(place), 'DESCRIPTION:' + esc(note),
+      'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + esc(title), 'TRIGGER:-P1D', 'END:VALARM',
+      'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+    $('t-cal-ics').href = 'data:text/calendar;charset=utf-8,' + encodeURIComponent(ics);
+    $('t-cal').hidden = false;
+  }
+
   var order = load();
   var qid = idFromUrl();
   // riepilogo di un altro ordine: si usa solo il numero indicato nell'indirizzo
@@ -48,6 +74,7 @@
     $('t-total').textContent = str(order.total, 20);
     $('t-pickup').textContent = str(order.pickup, 60);
     $('t-step-pickup').textContent = str(order.pickup, 60);
+    setupCalendar(order);
     var list = $('t-lines');
     list.textContent = '';
     order.lines.slice(0, 30).forEach(function (l) {

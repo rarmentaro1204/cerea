@@ -448,6 +448,7 @@
       id: data.id,
       name: data.name,
       pickup: longDate(data.date),
+      date: iso(data.date),
       total: money.format(total()),
       lines: cart.map(function (l) {
         var i = catalog[l.k];
