@@ -561,3 +561,5 @@ body.modal-open { overflow: hidden; }
 }
 .thanks-note { margin-top: 30px; color: var(--muted); font-size: .95rem; max-width: 34em; margin-inline: auto; }
 .thanks-cal { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin-top: 28px; }
+.closed-note { margin: 0 0 24px; padding: 16px 20px; border: 1px solid var(--accent); border-radius: 12px; color: var(--accent); background: var(--paper); }
+.add-btn:disabled { opacity: .5; cursor: not-allowed; }

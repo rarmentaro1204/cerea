@@ -9,7 +9,8 @@
   var CONFIG = {
     shopPhone: '393517194846',   // numero di Cerea, formato internazionale senza +
     minLeadDays: 3,              // anticipo minimo tra ordine e ritiro
-    lastPickup: '2026-12-24',    // ultimo giorno di ritiro (YYYY-MM-DD)
+    lastOrder: '2026-12-16',     // ultimo giorno in cui si può ordinare (YYYY-MM-DD, compreso)
+    lastPickup: '2026-12-23',    // ultimo giorno di ritiro (YYYY-MM-DD)
     closedWeekdays: [0, 1],      // 0 = domenica, 1 = lunedì
     maxQty: 10,                  // per riga di carrello
     // Registro ordini su Google Sheets: incollare qui l'URL dell'app web di Apps Script (vedi README).
@@ -171,18 +172,25 @@
     return d;
   }
 
+  function ordersClosed() {
+    var lo = parseISO(CONFIG.lastOrder);
+    var today = new Date(); today.setHours(0, 0, 0, 0);
+    return !!lo && today > lo;
+  }
+  var CLOSED_MSG = 'Le prenotazioni online sono chiuse. Scrivici su WhatsApp al +39 351 719 4846.';
+
   function setupDate() {
     var input = $('date');
     var min = firstPickup();
     var max = parseISO(CONFIG.lastPickup);
     input.min = iso(min);
     input.max = CONFIG.lastPickup;
-    if (min > max) {
-      $('date-hint').textContent = 'Le prenotazioni online per questa stagione sono chiuse. Scrivici su WhatsApp.';
+    if (min > max || ordersClosed()) {
+      $('date-hint').textContent = CLOSED_MSG;
       input.disabled = true;
     } else {
       $('date-hint').textContent = 'Ritiro da martedì a sabato, 08:00–18:00. Primo giorno disponibile: ' + longDate(min) +
-        '. Ultimo: ' + longDate(max) + '.';
+        '. Ultimo: ' + longDate(max) + '. Si ordina fino al ' + longDate(parseISO(CONFIG.lastOrder)) + '.';
     }
   }
 
@@ -234,7 +242,8 @@
     var d = parseISO($('date').value);
     var min = firstPickup(), max = parseISO(CONFIG.lastPickup);
     var msg = '';
-    if (!d) msg = 'Scegli il giorno del ritiro.';
+    if (ordersClosed()) msg = CLOSED_MSG;
+    else if (!d) msg = 'Scegli il giorno del ritiro.';
     else if (!isOpenDay(d)) msg = 'Siamo chiusi domenica e lunedì. Scegli un giorno da martedì a sabato.';
     else if (d < min) msg = 'Servono almeno ' + CONFIG.minLeadDays + ' giorni. Il primo giorno disponibile è ' + longDate(min) + '.';
     else if (d > max) msg = 'L\'ultimo ritiro possibile è ' + longDate(max) + '.';
@@ -476,5 +485,11 @@
   });
 
   setupDate();
+  if (ordersClosed()) {                       // dopo l'ultimo giorno utile non si può più ordinare
+    Array.prototype.forEach.call(document.querySelectorAll('.add-btn'), function (b) { b.disabled = true; b.textContent = 'Prenotazioni chiuse'; });
+    var note = document.createElement('p');
+    note.className = 'closed-note'; note.setAttribute('role', 'status'); note.textContent = CLOSED_MSG;
+    $('flavors').parentNode.insertBefore(note, $('flavors'));
+  }
   render();
 })();

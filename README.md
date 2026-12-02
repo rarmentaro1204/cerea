@@ -14,6 +14,7 @@ Quando il cliente preme «Invia l'ordine», `js/order.js` manda l'ordine al fogl
 | --- | --- |
 | `shopPhone` | numero WhatsApp di Cerea (formato internazionale, senza `+`) |
 | `minLeadDays` | anticipo minimo tra ordine e ritiro |
+| `lastOrder` | ultimo giorno in cui si può ordinare (`YYYY-MM-DD`, compreso) |
 | `lastPickup` | ultimo giorno di ritiro (`YYYY-MM-DD`) |
 | `closedWeekdays` | giorni di chiusura (0 = domenica, 1 = lunedì) |
 

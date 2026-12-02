@@ -18,6 +18,10 @@ var TOKEN = '8675a9933ce08872a33a5b4f';
 // La prima volta Google chiede il permesso di inviare email: va concesso.
 var NOTIFY_EMAIL = '';
 
+// Date limite (devono coincidere con lastOrder e lastPickup in js/order.js). Controllo anche qui, lato server.
+var LAST_ORDER_DAY = '2026-12-16';   // ultimo giorno in cui si accettano ordini (compreso)
+var LAST_PICKUP_DAY = '2026-12-23';  // ultimo giorno di ritiro
+
 var SHEET_NAME = 'Ordini';
 var HEADERS = ['Ricevuto il', 'ID ordine', 'Nome e cognome', 'Telefono', 'Gusto', 'Pezzatura', 'Pezzi',
                'Importo riga (€)', 'Data ritiro', 'Note', 'Stato'];
@@ -100,6 +104,8 @@ function doPost(e) {
     }
 
     var now = new Date();
+    if (date > LAST_PICKUP_DAY) return reply_({ ok: false, error: 'ritiro' });
+    if (Utilities.formatDate(now, 'Europe/Rome', 'yyyy-MM-dd') > LAST_ORDER_DAY) return reply_({ ok: false, error: 'chiuso' });
     var name = safe_(text_(data.name, 80));
     var phone = text_(data.phone, 20);
     var notes = safe_(text_(data.notes, 400));
@@ -225,6 +231,7 @@ function setup() {
  */
 function provaOrdine() {
   var d = new Date(); d.setDate(d.getDate() + 5);
+  if (Utilities.formatDate(d, 'Europe/Rome', 'yyyy-MM-dd') > LAST_PICKUP_DAY) d = new Date(LAST_PICKUP_DAY + 'T12:00:00');
   var giorno = Utilities.formatDate(d, 'Europe/Rome', 'yyyy-MM-dd');
   var risposta = doPost({ postData: { contents: JSON.stringify({
     token: TOKEN, id: 'PROVA-' + Utilities.formatDate(new Date(), 'Europe/Rome', 'HHmmss'),
