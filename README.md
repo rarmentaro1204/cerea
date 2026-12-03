@@ -26,7 +26,7 @@ L'ordine **non passa più da WhatsApp**: arriva solo nel foglio Google. Per esse
 
 ## Foglio ordini (Google Sheets)
 
-Ogni ordine viene copiato in un foglio Google: una riga per gusto e pezzatura con numero d'ordine, nome, telefono, prodotto, pezzi, importo, giorno di ritiro, note e stato (menu a tendina: Da confermare / Confermato / Pronto / Ritirato / Annullato). Il foglio "Produzione" somma i pezzi da preparare per giorno.
+Ogni ordine viene copiato in un foglio Google: una riga per gusto e pezzatura con numero d'ordine, nome, telefono, prodotto, pezzi, importo, giorno di ritiro, note e stato (menu a tendina: Da confermare / Confermato / Pronto / Ritirato / Annullato). Il foglio "Produzione" somma i pezzi da preparare per giorno. Le righe restano sempre in ordine di giorno di ritiro; gli ordini arrivati oggi sono evidenziati in verde e quelli di ieri in giallo (si aggiorna da solo: dopo aver incollato il codice esegui una volta `setup`).
 
 Il foglio sta nel Drive del profilo aziendale di Cerea ed è collegato al sito tramite l'app web di Apps Script il cui indirizzo è in `js/order.js` (`CONFIG.sheetUrl`). Se serve rifarlo da zero, una volta sola:
 

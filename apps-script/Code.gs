@@ -69,6 +69,16 @@ function notify_(id, name, phone, date, items, notes) {
     'Ordine ' + id + '\nNome: ' + name + '\nTelefono: ' + phone + '\nRitiro: ' + date + '\n\n' + righe + (notes ? '\n\nNote: ' + notes : ''));
 }
 
+// Tiene il foglio sempre in ordine di giorno di ritiro (a parità di giorno, per ora di arrivo).
+// Le righe si spostano intere, quindi stato e note restano attaccati al loro ordine.
+function sortByPickup_(sh, head, lastRow) {
+  var day = head.indexOf('Data ritiro') + 1, recv = head.indexOf('Ricevuto il') + 1;
+  if (!day || lastRow < 3) return;
+  var spec = [{ column: day, ascending: true }];
+  if (recv) spec.push({ column: recv, ascending: true });
+  sh.getRange(2, 1, lastRow - 1, head.length).sort(spec);
+}
+
 // Prima riga libera, guardando solo la colonna A (una colonna formattata o precompilata non conta).
 function nextRow_(sh) {
   var vals = sh.getRange(1, 1, sh.getMaxRows(), 1).getValues();
@@ -133,6 +143,7 @@ function doPost(e) {
     var lastNeeded = start + rows.length - 1;
     if (lastNeeded > sh.getMaxRows()) sh.insertRowsAfter(sh.getMaxRows(), lastNeeded - sh.getMaxRows());
     sh.getRange(start, 1, rows.length, head.length).setValues(rows);
+    try { sortByPickup_(sh, head, lastNeeded); } catch (sortErr) { /* l'ordine è comunque registrato */ }
     if (NOTIFY_EMAIL) { try { notify_(id, name, phone, date, items, notes); } catch (mailErr) { /* l'ordine è comunque registrato */ } }
     return reply_({ ok: true, id: id });
   } catch (err) {
@@ -206,10 +217,16 @@ function setup() {
   if (!sh.getFilter()) sh.getRange(1, 1, Math.max(sh.getLastRow(), 2), n).createFilter();
 
   var area = sh.getRange('A2:' + lastCol + '1000');
+  var recvCol = col_('Ricevuto il');
   sh.setConditionalFormatRules([
+    // verde = arrivato oggi, giallo = arrivato ieri (si aggiorna da solo ogni giorno)
+    SpreadsheetApp.newConditionalFormatRule().whenFormulaSatisfied('=INT($' + recvCol + '2)=TODAY()').setBackground('#b7e1c1').setRanges([area]).build(),
+    SpreadsheetApp.newConditionalFormatRule().whenFormulaSatisfied('=INT($' + recvCol + '2)=TODAY()-1').setBackground('#fff2a8').setRanges([area]).build(),
     SpreadsheetApp.newConditionalFormatRule().whenFormulaSatisfied('=$' + lastCol + '2="Annullato"').setFontColor('#a1261a').setRanges([area]).build(),
     SpreadsheetApp.newConditionalFormatRule().whenFormulaSatisfied('=$' + lastCol + '2="Ritirato"').setFontColor('#8a8a80').setRanges([area]).build()
   ]);
+
+  sortByPickup_(sh, headerRow_(sh), nextRow_(sh) - 1);   // mette in ordine di ritiro anche gli ordini già presenti
 
   var day = col_('Data ritiro'), flavor = col_('Gusto'), size = col_('Pezzatura'), qty = col_('Pezzi'), state = col_('Stato');
   var prod = ss.getSheetByName('Produzione') || ss.insertSheet('Produzione');
