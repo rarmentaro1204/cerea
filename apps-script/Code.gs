@@ -111,6 +111,8 @@ function doPost(e) {
     var notes = safe_(text_(data.notes, 400));
     var id = text_(data.id, 20);
     if (!id) return reply_({ ok: false, error: 'dati' });
+    // Anche lato server: senza nome e telefono validi l'ordine non viene registrato.
+    if (name.length < 2 || phone.replace(/\D/g, '').length < 9) return reply_({ ok: false, error: 'dati' });
 
     // Le colonne si riconoscono dal titolo in riga 1: l'ordine delle colonne nel foglio può cambiare.
     var sh = getSheet_();
