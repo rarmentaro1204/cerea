@@ -333,7 +333,7 @@ body.modal-open { overflow: hidden; }
 .cart-total b { font-family: var(--serif); font-weight: 400; font-size: 2rem; }
 
 .fields { display: grid; gap: 14px; }
-.field { display: grid; gap: 6px; }
+.field { display: grid; gap: 6px; align-content: start; }
 .field label, .field legend { font-size: .75rem; font-weight: 500; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
 .field input, .field select, .field textarea {
   width: 100%; min-height: 48px; padding: 10px 14px; background: var(--bg); border: 1px solid var(--line);

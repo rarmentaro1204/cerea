@@ -4,7 +4,7 @@ Sito statico (nessuna build) pubblicato su Netlify. Pagine: `index.html`, `panet
 
 ## Pagina "Grazie" (dopo l'ordine)
 
-Quando il cliente preme «Invia l'ordine», `js/order.js` manda l'ordine al foglio Google (Apps Script) e **aspetta la conferma**: solo se il foglio risponde «ok» porta la pagina su `/grazie/?id=NUMERO` (indirizzo in `CONFIG.thanksUrl`); se l'invio fallisce o scade (`CONFIG.timeoutMs`) mostra un errore con il contatto WhatsApp/telefono e l'ordine non risulta inviato. Riprovando lo stesso ordine si usa lo stesso numero e il foglio ignora il doppione. Il riepilogo passa alla pagina Grazie tramite `sessionStorage` (chiave `cerea-last-order`); senza riepilogo la pagina mostra comunque la conferma con il numero. `js/confetti.js` lancia i coriandoli una sola volta per ordine (con «riduci movimento» non partono). La pagina è `noindex` e non è nella sitemap. Nelle anteprime `CONFIG.demo = true`: non invia nulla.
+Quando il cliente preme «Ordina con obbligo di pagamento», `js/order.js` manda l'ordine al foglio Google (Apps Script) e **aspetta la conferma**: solo se il foglio risponde «ok» porta la pagina su `/grazie/?id=NUMERO` (indirizzo in `CONFIG.thanksUrl`); se l'invio fallisce o scade (`CONFIG.timeoutMs`) mostra un errore con il contatto WhatsApp/telefono e l'ordine non risulta inviato. Riprovando lo stesso ordine si usa lo stesso numero e il foglio ignora il doppione. Il riepilogo passa alla pagina Grazie tramite `sessionStorage` (chiave `cerea-last-order`); senza riepilogo la pagina mostra comunque la conferma con il numero. `js/confetti.js` lancia i coriandoli una sola volta per ordine (con «riduci movimento» non partono). La pagina è `noindex` e non è nella sitemap. Nelle anteprime `CONFIG.demo = true`: non invia nulla.
 
 ## Prenotazione panettone
 
@@ -36,6 +36,10 @@ Il foglio sta nel Drive del profilo aziendale di Cerea ed è collegato al sito t
 4. **Distribuisci → Nuova distribuzione → Tipo: App web**. *Esegui come:* **Me**. *Chi ha accesso:* **Chiunque**. Distribuisci e copia l'URL che finisce con `/exec`.
 5. Incolla l'URL in `js/order.js`, `CONFIG.sheetUrl`, e pubblica.
 6. Prova: apri l'URL `/exec` nel browser (deve dire "Cerea ordini panettone: attivo"), poi fai un ordine di prova dal sito e controlla che compaia la riga.
+
+7. Esegui una volta **installaPulizia**: dal 1° di ogni mese cancella da sola le righe con ritiro più vecchio di 12 mesi (`MESI_CONSERVAZIONE`), come promesso nell'informativa privacy.
+
+**Conferma al cliente (obbligatoria):** nella colonna **Conferma WhatsApp** la prima riga di ogni ordine ha il link «Invia conferma», che apre WhatsApp con il riepilogo già scritto (numero, prodotti, totale, giorno di ritiro). Va mandata entro il giorno lavorativo successivo: è la conferma su «supporto durevole» richiesta dall'art. 51 c. 7 del Codice del Consumo e promessa nelle condizioni di vendita.
 
 Se cambi il codice di `Code.gs` devi creare una **nuova versione** della distribuzione. Per condividere il foglio usa il pulsante **Condividi** del foglio (anche solo in visualizzazione per chi deve vedere gli ordini). Se l'URL non è impostato, il sito continua a funzionare solo con WhatsApp.
 

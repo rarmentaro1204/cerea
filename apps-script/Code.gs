@@ -24,7 +24,10 @@ var LAST_PICKUP_DAY = '2026-12-24';  // ultimo giorno di ritiro
 
 var SHEET_NAME = 'Ordini';
 var HEADERS = ['Ricevuto il', 'ID ordine', 'Nome e cognome', 'Telefono', 'Gusto', 'Pezzatura', 'Pezzi',
-               'Importo riga (€)', 'Data ritiro', 'Note', 'Stato'];
+               'Importo riga (€)', 'Data ritiro', 'Note', 'Stato', 'Conferma WhatsApp'];
+
+// Dopo quanti mesi dal giorno di ritiro le righe degli ordini vengono cancellate (vedi informativa privacy).
+var MESI_CONSERVAZIONE = 12;
 var STATI = ['Da confermare', 'Confermato', 'Pronto', 'Ritirato', 'Annullato'];
 
 // Accetta sia l'ID del foglio sia l'indirizzo intero copiato dal browser.
@@ -67,6 +70,65 @@ function notify_(id, name, phone, date, items, notes) {
   var righe = items.map(function (it) { return '- ' + (parseInt(it.qty, 10) || 1) + ' x ' + text_(it.flavor, 80) + ' ' + text_(it.size, 10); }).join('\n');
   MailApp.sendEmail(NOTIFY_EMAIL, 'Nuovo ordine ' + id + ' - ritiro ' + date,
     'Ordine ' + id + '\nNome: ' + name + '\nTelefono: ' + phone + '\nRitiro: ' + date + '\n\n' + righe + (notes ? '\n\nNote: ' + notes : ''));
+}
+
+// Numero in formato internazionale per wa.me (es. "333 1234567" -> "393331234567").
+function waNumber_(phone) {
+  var d = String(phone).replace(/\D/g, '');
+  if (d.indexOf('00') === 0) d = d.slice(2);
+  if (d.length === 10 && d.charAt(0) === '3') d = '39' + d;
+  return d;
+}
+
+// Conferma d'ordine su supporto durevole (art. 51 c. 7 Codice del Consumo): nella prima riga dell'ordine
+// mette un link "Invia conferma" che apre WhatsApp con il messaggio già scritto. Basta premere Invia.
+function confirmLink_(sh, head, row, id, name, phone, date, items) {
+  var col = head.indexOf('Conferma WhatsApp') + 1;
+  if (!col) return;
+  var tot = 0;
+  var righe = items.map(function (it) {
+    tot += Number(it.amount) || 0;
+    return '- ' + (parseInt(it.qty, 10) || 1) + ' x ' + text_(it.flavor, 80) + ' ' + text_(it.size, 10);
+  }).join('\n');
+  var giorno = Utilities.formatDate(new Date(date + 'T12:00:00'), 'Europe/Rome', 'dd/MM/yyyy');
+  var msg = 'Ciao ' + String(name).replace(/^'/, '') + ', confermiamo il tuo ordine ' + id + ' da Cerea:\n' + righe +
+    '\nTotale: ' + tot.toFixed(2).replace('.', ',') + ' € (da pagare al ritiro)' +
+    '\nRitiro: ' + giorno + ' in Via Giuseppe Barbaroux 8, Torino (mar-sab 08:00-18:00).' +
+    '\nModifiche o annullamento: rispondi qui entro 3 giorni prima del ritiro. Condizioni: https://cereaartisanbakery.com/condizioni-di-vendita/' +
+    '\nGrazie!';
+  var url = 'https://wa.me/' + waNumber_(phone) + '?text=' + encodeURIComponent(msg);
+  sh.getRange(row, col).setRichTextValue(
+    SpreadsheetApp.newRichTextValue().setText('Invia conferma').setLinkUrl(url).build());
+}
+
+/**
+ * Cancella le righe con giorno di ritiro più vecchio di MESI_CONSERVAZIONE mesi.
+ * Gira da sola una volta al mese dopo aver eseguito UNA volta installaPulizia().
+ */
+function pulisciOrdiniVecchi() {
+  var sh = getSheet_();
+  var head = headerRow_(sh);
+  var col = head.indexOf('Data ritiro') + 1;
+  var last = sh.getLastRow();
+  if (!col || last < 2) return;
+  var limite = new Date();
+  limite.setMonth(limite.getMonth() - MESI_CONSERVAZIONE);
+  var vals = sh.getRange(2, col, last - 1, 1).getValues();
+  var cancellate = 0;
+  for (var i = vals.length - 1; i >= 0; i--) {
+    var v = vals[i][0];
+    var d = v instanceof Date ? v : (v ? new Date(String(v) + 'T12:00:00') : null);
+    if (d && !isNaN(d) && d < limite) { sh.deleteRow(i + 2); cancellate++; }
+  }
+  Logger.log('Righe cancellate: ' + cancellate);
+}
+
+// Da eseguire UNA volta (menu Esegui > installaPulizia): programma la pulizia il 1° di ogni mese.
+function installaPulizia() {
+  ScriptApp.getProjectTriggers().forEach(function (tr) {
+    if (tr.getHandlerFunction() === 'pulisciOrdiniVecchi') ScriptApp.deleteTrigger(tr);
+  });
+  ScriptApp.newTrigger('pulisciOrdiniVecchi').timeBased().onMonthDay(1).atHour(4).create();
 }
 
 // Tiene il foglio sempre in ordine di giorno di ritiro (a parità di giorno, per ora di arrivo).
@@ -143,6 +205,7 @@ function doPost(e) {
     var lastNeeded = start + rows.length - 1;
     if (lastNeeded > sh.getMaxRows()) sh.insertRowsAfter(sh.getMaxRows(), lastNeeded - sh.getMaxRows());
     sh.getRange(start, 1, rows.length, head.length).setValues(rows);
+    try { confirmLink_(sh, head, start, id, name, phone, date, items); } catch (linkErr) { /* l'ordine è comunque registrato */ }
     try { sortByPickup_(sh, head, lastNeeded); } catch (sortErr) { /* l'ordine è comunque registrato */ }
     if (NOTIFY_EMAIL) { try { notify_(id, name, phone, date, items, notes); } catch (mailErr) { /* l'ordine è comunque registrato */ } }
     return reply_({ ok: true, id: id });
@@ -212,7 +275,7 @@ function setup() {
   sh.getRange(col_('Importo riga (€)') + '2:' + col_('Importo riga (€)')).setNumberFormat('#,##0.00');
   sh.getRange(col_('Stato') + '2:' + col_('Stato') + '1000').setDataValidation(
     SpreadsheetApp.newDataValidation().requireValueInList(STATI, true).setAllowInvalid(false).build());
-  var widths = [130, 110, 170, 130, 260, 80, 60, 110, 140, 240, 120];
+  var widths = [130, 110, 170, 130, 260, 80, 60, 110, 140, 240, 120, 140];
   widths.forEach(function (w, i) { sh.setColumnWidth(i + 1, w); });
   if (!sh.getFilter()) sh.getRange(1, 1, Math.max(sh.getLastRow(), 2), n).createFilter();
 

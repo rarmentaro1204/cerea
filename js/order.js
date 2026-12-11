@@ -286,7 +286,7 @@
   }
 
   // ── Passi ────────────────────────────────────────────────────────────────
-  var NEXT_LABEL = { 1: 'Continua con il ritiro', 2: 'Continua con i tuoi dati', 3: 'Invia l\'ordine' };
+  var NEXT_LABEL = { 1: 'Continua con il ritiro', 2: 'Continua con i tuoi dati', 3: 'Ordina con obbligo di pagamento' };
 
   function pickupText() {
     var d = parseISO($('date').value);
