@@ -578,5 +578,5 @@ html.pan-finito .pan-only { display: none !important; }
 html.pan-finito .pan-after { display: inline-flex; }
 @media (max-width: 760px) {
   .pan-grazie-inner { grid-template-columns: 1fr; text-align: center; }
-  .pan-grazie-story { max-width: 320px; margin-inline: auto; }
+  .pan-grazie-story { max-width: 320px; margin-inline: auto; order: -1; }
 }
