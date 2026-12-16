@@ -10,6 +10,7 @@
     shopPhone: '393517194846',   // numero di Cerea, formato internazionale senza +
     minLeadDays: 3,              // anticipo minimo tra ordine e ritiro
     lastOrder: '2026-12-16',     // ultimo giorno in cui si può ordinare (YYYY-MM-DD, compreso)
+    closeAt: Date.UTC(2026, 11, 16, 17, 0),  // chiusura definitiva: 16/12/2026 alle 18:00 ora di Roma
     lastPickup: '2026-12-24',    // ultimo giorno di ritiro (YYYY-MM-DD)
     shortDay: '2026-12-24',      // giorno con orario ridotto: si ritira solo fino a…
     shortUntil: '12:00',
@@ -175,9 +176,7 @@
   }
 
   function ordersClosed() {
-    var lo = parseISO(CONFIG.lastOrder);
-    var today = new Date(); today.setHours(0, 0, 0, 0);
-    return !!lo && today > lo;
+    return Date.now() >= CONFIG.closeAt;
   }
   var CLOSED_MSG = 'Le prenotazioni online sono chiuse. Scrivici su WhatsApp al +39 351 719 4846.';
 
@@ -454,6 +453,10 @@
     if (!validateStep(2)) { goTo(2); return; }
 
     if (sending) return;
+    if (ordersClosed()) {                      // pagina aperta da prima delle 18:00
+      $('privacy-err').textContent = CLOSED_MSG;
+      return;
+    }
     var data = {
       date: parseISO($('date').value),
       name: $('name').value.trim().replace(/\s+/g, ' '),

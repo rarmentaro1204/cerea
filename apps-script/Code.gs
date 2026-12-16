@@ -20,6 +20,7 @@ var NOTIFY_EMAIL = '';
 
 // Date limite (devono coincidere con lastOrder e lastPickup in js/order.js). Controllo anche qui, lato server.
 var LAST_ORDER_DAY = '2026-12-16';   // ultimo giorno in cui si accettano ordini (compreso)
+var CHIUSURA_ORDINI = new Date('2026-12-16T18:00:00+01:00');  // dopo quest'ora nessun ordine
 var LAST_PICKUP_DAY = '2026-12-24';  // ultimo giorno di ritiro
 
 var SHEET_NAME = 'Ordini';
@@ -177,7 +178,7 @@ function doPost(e) {
 
     var now = new Date();
     if (date > LAST_PICKUP_DAY) return reply_({ ok: false, error: 'ritiro' });
-    if (Utilities.formatDate(now, 'Europe/Rome', 'yyyy-MM-dd') > LAST_ORDER_DAY) return reply_({ ok: false, error: 'chiuso' });
+    if (now >= CHIUSURA_ORDINI || Utilities.formatDate(now, 'Europe/Rome', 'yyyy-MM-dd') > LAST_ORDER_DAY) return reply_({ ok: false, error: 'chiuso' });
     var name = safe_(text_(data.name, 80));
     var phone = text_(data.phone, 20);
     var notes = safe_(text_(data.notes, 400));
