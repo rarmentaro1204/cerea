@@ -1,2 +1,4 @@
 http://cereaartisanbakery.com/* https://cereaartisanbakery.com/:splat 301!
 http://www.cereaartisanbakery.com/* https://cereaartisanbakery.com/:splat 301!
+/panettone  /  301
+/panettone/*  /  301
